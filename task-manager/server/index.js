@@ -1,0 +1,10 @@
+require('dotenv').config();
+const express=require('express'),mongoose=require('mongoose'),cors=require('cors');
+const app=express();app.use(cors());app.use(express.json());
+const Item=mongoose.model('Item',new mongoose.Schema({title:{type:String,required:true},priority:{type:String,default:'Medium'},done:{type:Boolean,default:false}},{timestamps:true}));
+app.get('/',(_,r)=>r.send('API running'));
+app.get('/api/items',async(_,r)=>r.json(await Item.find().sort('-createdAt')));
+app.post('/api/items',async(q,r)=>{try{r.status(201).json(await Item.create(q.body))}catch(e){r.status(400).json({error:e.message})}});
+app.put('/api/items/:id',async(q,r)=>r.json(await Item.findByIdAndUpdate(q.params.id,q.body,{new:true})));
+app.delete('/api/items/:id',async(q,r)=>{await Item.findByIdAndDelete(q.params.id);r.sendStatus(204)});
+mongoose.connect(process.env.MONGO_URI).then(()=>app.listen(process.env.PORT||5000,()=>console.log('Server up'))).catch(console.error);
